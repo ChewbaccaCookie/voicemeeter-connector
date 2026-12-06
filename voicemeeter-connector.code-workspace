@@ -1,17 +1,17 @@
 {
-	"folders": [
-		{
-			"path": "lib",
-			"name": "lib",
-		},
-		{
-			"path": "examples",
-			"name": "examples",
-		},
-		{
-			"path": ".",
-			"name": "root",
-		},
-	],
-	"settings": {},
+    "folders": [
+        {
+            "path": "lib",
+            "name": "lib",
+        },
+        {
+            "path": "examples",
+            "name": "examples",
+        },
+        {
+            "path": ".",
+            "name": "root",
+        },
+    ],
+    "settings": {},
 }

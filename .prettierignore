@@ -1,0 +1,5 @@
+**/dist/
+/.mise/locks/
+/lib/LICENSE
+/lib/README.md
+/package-lock.json

@@ -1,4 +1,30 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": ["github>ChewbaccaCookie/chewbaccacookie-configs:renovate-config"]
+    "automerge": false,
+    "extends": [
+        "github>ChewbaccaCookie/chewbaccacookie-configs:renovate-config#a83ee579b92fe47c0c220ffb0f12aa45ef8adf74",
+        ":pinAllExceptPeerDependencies",
+        "helpers:pinGitHubActionDigests",
+        "security:minimumReleaseAgeNpm"
+    ],
+    "lockFileMaintenance": {
+        "enabled": true
+    },
+    "packageRules": [
+        {
+            "enabled": true,
+            "matchManagers": ["github-actions"],
+            "matchPackageNames": ["actions/checkout"]
+        },
+        {
+            "allowedVersions": "<25",
+            "matchDatasources": ["npm"],
+            "matchPackageNames": ["@types/node"]
+        },
+        {
+            "allowedVersions": ">=6 <6.1",
+            "matchDatasources": ["npm"],
+            "matchPackageNames": ["typescript"]
+        }
+    ]
 }

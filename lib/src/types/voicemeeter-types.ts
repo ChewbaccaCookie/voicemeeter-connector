@@ -1,5 +1,3 @@
-import { IKoffiRegisteredCallback } from "koffi";
-
 import { AudioCallbackCommands } from "../lib/constants";
 
 export type VoiceMeeterTypes = "voicemeeter" | "voicemeeterBanana" | "voicemeeterPotato" | undefined;
@@ -34,6 +32,12 @@ export interface Device {
     type: number;
 }
 
+/**
+Handles a Voicemeeter stream event.
+
+@param error - Error from event decoding or automatic stream restart, or `null` on success.
+@param event - Decoded event, when available. Use `event.command` to determine the payload type.
+*/
 export type AudioCallbackFunction = (error: Error | null, event?: AudioCallbackEvent) => void;
 
 export interface VBVMR_T_AUDIOINFO {
@@ -41,8 +45,17 @@ export interface VBVMR_T_AUDIOINFO {
     nbSamplePerFrame: number;
 }
 
+/**
+Stream format reported when the callback starts, stops, or receives a format change.
+*/
 export interface AudioCallbackInfo {
+    /**
+    Sample rate in hertz.
+    */
     sampleRate: number;
+    /**
+    Number of samples per channel in one frame.
+    */
     samplesPerFrame: number;
 }
 
@@ -51,26 +64,46 @@ export interface VBVMR_T_AUDIOBUFFER {
     audiobuffer_nbs: number;
     audiobuffer_nbi: number;
     audiobuffer_nbo: number;
-    audiobuffer_r: Float32Array[];
-    audiobuffer_w: Float32Array[];
+    audiobuffer_r: Array<bigint | null>;
+    audiobuffer_w: Array<bigint | null>;
 }
 
 export interface AudioCallbackState {
-    pointer: IKoffiRegisteredCallback | null;
+    pointer: bigint | null;
     awaitUnregister: Array<() => void>;
     ended: boolean;
 }
 
+/**
+One frame of audio samples backed by Voicemeeter's native buffers.
+Use the channel views synchronously inside the callback and copy any samples needed afterward.
+*/
 export interface AudioCallbackBuffer {
+    /**
+    Sample rate in hertz.
+    */
     sampleRate: number;
+    /**
+    Number of samples in each channel's buffer.
+    */
     samplesPerFrame: number;
     inputChannelCount: number;
     outputChannelCount: number;
+    /**
+    Read buffer for each input channel. In main mode, strip channels come first, followed by bus channels.
+    */
     inputChannels: Float32Array[];
+    /**
+    Write buffer for each output channel. Write the samples to send back to Voicemeeter.
+    For passthrough, copy the corresponding input samples into these buffers.
+    */
     outputChannels: Float32Array[];
 }
 
 export interface BaseAudioCallbackEvent {
+    /**
+    Context buffer supplied at registration, or `null` if omitted.
+    */
     lpUser: Buffer | null;
     nnn: number;
 }
@@ -85,4 +118,7 @@ export interface AudioCallbackBufferEvent extends BaseAudioCallbackEvent {
     data: AudioCallbackBuffer;
 }
 
+/**
+A lifecycle or buffer event whose `command` determines the shape of `data`.
+*/
 export type AudioCallbackEvent = AudioCallbackInfoEvent | AudioCallbackBufferEvent;

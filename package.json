@@ -1,23 +1,46 @@
 {
-    "name": "root",
+    "name": "voicemeeter-connector-workspace",
     "private": true,
     "type": "module",
-    "description": "Root directory for the Voicemeeter Connector library. If you want to use the library, please install the package from the lib directory.",
-    "repository": "https://github.com/ChewbaccaCookie/voicemeeter-connector",
+    "description": "Development workspace for Voicemeeter Connector.",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/ChewbaccaCookie/voicemeeter-connector.git"
+    },
+    "packageManager": "npm@12.2.3",
     "workspaces": [
         "lib",
         "examples/*"
     ],
     "scripts": {
-        "format": "npx prettier --write .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
         "build": "npm run build --workspace=lib",
-        "lint": "tsc --project tsconfig.json --noEmit && eslint ."
+        "lint": "tsc --project tsconfig.json --noEmit && eslint . --max-warnings=0",
+        "lint:fix": "eslint . --fix",
+        "knip": "knip",
+        "test": "vitest run",
+        "check": "npm run build && npm run format:check && npm run lint && npm run knip && npm test"
+    },
+    "allowScripts": {
+        "esbuild@0.28.2": true,
+        "fsevents": false,
+        "koffi@3.4.1": true
+    },
+    "overrides": {
+        "eslint-plugin-react": {
+            "eslint": "$eslint"
+        }
     },
     "devDependencies": {
-        "@chewbaccacookie/eslint-config": "^1.1.1",
-        "@chewbaccacookie/prettier-config": "^1.2.0",
-        "eslint": "^9.29.0",
-        "prettier": "^3.5.3",
-        "typescript": "^5.8.3"
+        "@chewbaccacookie/eslint-config": "1.4.1",
+        "@chewbaccacookie/prettier-config": "1.4.1",
+        "@types/node": "24.19.4",
+        "eslint": "10.16.0",
+        "knip": "6.53.0",
+        "prettier": "3.10.2",
+        "typescript": "6.0.3",
+        "vitest": "5.1.2"
     }
 }

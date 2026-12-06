@@ -1,5 +1,5 @@
 /* eslint-disable no-control-regex */
-import koffi from "koffi";
+import koffi, { type TypeObject } from "koffi";
 
 import {
     AudioCallbackBuffer,
@@ -32,16 +32,34 @@ let libVM: VMLibrary;
 /**
  * @ignore
  */
-let audioCallbackProtoPointer: koffi.IKoffiCType;
+let audioCallbackProtoPointer: TypeObject;
 /**
  * @ignore
  */
 let instance: Voicemeeter;
 
+/**
+ * Controls a local Voicemeeter mixer through the Windows Remote API.
+ * Await {@link Voicemeeter.init}, then call {@link Voicemeeter.connect} before using the mixer controls.
+ *
+ * @example
+ * ```ts
+ * import { StripProperties, Voicemeeter } from "voicemeeter-connector";
+ *
+ * const vm = await Voicemeeter.init();
+ * vm.connect();
+ * try {
+ *     await vm.setStripParameter(0, StripProperties.Gain, -10);
+ * } finally {
+ *     vm.disconnect();
+ * }
+ * ```
+ */
 export default class Voicemeeter {
     /**
-     * Initializes the voice meeter dll connection.
-     * This call is neccessary to use the api. It returns a promise with a VoiceMeeter instance
+     * Finds the installed Voicemeeter Remote API and loads its 64-bit DLL.
+     *
+     * @returns A promise that resolves to the shared connector instance. It rejects if the DLL cannot be located or loaded.
      */
     static init = async (): Promise<Voicemeeter> => {
         const dllPath = await DLLHandler.getDLLPath();
@@ -103,7 +121,7 @@ export default class Voicemeeter {
     private type: VoiceMeeterTypes;
     private eventPool = [] as Array<() => void>;
     private stringParameters = ["Label", "FadeTo", "FadeBy", "AppGain", "AppMute", "name", "ip"];
-    private timerInterval: NodeJS.Timeout;
+    private timerInterval: NodeJS.Timeout | undefined;
     private audioCallbackStates: Record<AudioCallbackModes, AudioCallbackState> = {
         [AudioCallbackModes.MAIN]: { ...InitialAudioCallbackState },
         [AudioCallbackModes.INPUT]: { ...InitialAudioCallbackState },
@@ -115,7 +133,11 @@ export default class Voicemeeter {
     };
 
     /**
-     * Starts a connection to VoiceMeeter
+     * Logs in to the Remote API and starts polling for mixer and macro button changes.
+     *
+     * @returns A result with `success: true`, a message, and a code. Code `0` means Voicemeeter was running at login
+     * or the connector was already connected. Code `1` means login succeeded while the app was closed.
+     * @throws {Error} If initialization is incomplete, login fails, or the running app's edition or version cannot be read.
      */
     public connect = (): { success: boolean; message: string; code: number } | never => {
         if (!this.isInitialised) {
@@ -165,39 +187,39 @@ export default class Voicemeeter {
     };
 
     /**
-     * Getter $outputDevices
-     * @return {Device[] }
+     * The cached output devices from the last {@link Voicemeeter.updateDeviceList} call. The list starts empty.
      */
     public get $outputDevices(): Device[] {
         return this.outputDevices;
     }
 
     /**
-     * Getter $inputDevices
-     * @return {Device[] }
+     * The cached input devices from the last {@link Voicemeeter.updateDeviceList} call. The list starts empty.
      */
     public get $inputDevices(): Device[] {
         return this.inputDevices;
     }
 
     /**
-     * Getter $version
-     * @return {string }
+     * The app version captured at login as a four-part dotted string. The initial value is an empty string.
+     * A login while the app is closed sets it to `"Unknown"`.
      */
     public get $version(): string {
         return this.version;
     }
 
     /**
-     * Getter $type
-     * @return {VoiceMeeterTypes}
+     * The Voicemeeter edition captured at login, or `undefined` before login or when the app is closed at login.
      */
     public get $type(): VoiceMeeterTypes {
         return this.type;
     }
 
     /**
-     * Terminates the connection to VoiceMeeter
+     * Logs out of the Remote API and stops polling for changes. Also requests audio callback cleanup.
+     * For awaited cleanup, call {@link Voicemeeter.unregisterAllAudioCallbacks} before disconnecting.
+     *
+     * @throws {Error} If the connector is disconnected or logout fails.
      */
     public disconnect = () => {
         if (!this.isConnected) {
@@ -217,7 +239,9 @@ export default class Voicemeeter {
     };
 
     /**
-     * Updates all input and ouput devices
+     * Refreshes the device lists exposed by {@link Voicemeeter.$inputDevices} and {@link Voicemeeter.$outputDevices}.
+     *
+     * @throws {Error} If the connector is disconnected.
      */
     public updateDeviceList = () => {
         if (!this.isConnected) {
@@ -255,60 +279,79 @@ export default class Voicemeeter {
     };
 
     /**
-     * Returns wheter a parameter has been changed
+     * Polls the Remote API for changes to mixer parameters.
+     *
+     * @returns The native status code. `1` indicates a change, `0` indicates no change, and negative values indicate errors.
      */
     public isParametersDirty = () => {
         return libVM.VBVMR_IsParametersDirty();
     };
 
     /**
-     * Gets a bus parameter.
-     * @param  {number} index Index of the bus
-     * @param  {BusProperties} property Property which should be get
+     * Reads a parameter from an output bus.
+     *
+     * @param index - Zero-based bus index.
+     * @param property - The {@link BusProperties} member to read.
+     * @returns A number for a numeric parameter or a string for a text parameter such as `Label`.
+     * @throws {Error} If the connector is disconnected.
      */
-
     public getBusParameter = (index: number, property: BusProperties) => {
         return this.getParameter("Bus", index, property);
     };
 
     /**
-     * Gets a strip parameter
-     * @param  {number} index Index of the strip
-     * @param  {StripProperties} property Property which should be get
+     * Reads a parameter from an input strip.
+     *
+     * @param index - Zero-based strip index.
+     * @param property - The {@link StripProperties} member to read.
+     * @returns A number for a numeric parameter or a string for a text parameter such as `Label`.
+     * @throws {Error} If the connector is disconnected.
      */
     public getStripParameter = (index: number, property: StripProperties) => {
         return this.getParameter("Strip", index, property);
     };
 
     /**
-     * Sets a parameter of a strip.
-     * @param  {number} index Strip number
-     * @param  {StripProperties} property Propertyname which should be changed
-     * @param  {any} value Property value
+     * Submits an input strip assignment to the Remote API.
+     *
+     * @param index - Zero-based strip index.
+     * @param property - The {@link StripProperties} member to set.
+     * @param value - Value in Voicemeeter script syntax, such as `-10` for gain or `'"Mic"'` for a label.
+     * @returns The promise from {@link Voicemeeter.setOption}, which resolves after a 200 ms delay.
+     * @throws {Error} If the connector is disconnected.
      */
     public setStripParameter = (index: number, property: StripProperties, value: any) => {
         return this.setParameter("Strip", index, property, value);
     };
 
     /**
-     * Sets a parameter of a bus.
-     * @param  {number} index Bus number
-     * @param  {StripProperties} property Propertyname which should be changed
-     * @param  {any} value Property value
+     * Submits an output bus assignment to the Remote API.
+     *
+     * @param index - Zero-based bus index.
+     * @param property - The {@link BusProperties} member to set.
+     * @param value - Value in Voicemeeter script syntax, such as `-5` for gain or `'"Speakers"'` for a label.
+     * @returns The promise from {@link Voicemeeter.setOption}, which resolves after a 200 ms delay.
+     * @throws {Error} If the connector is disconnected.
      */
     public setBusParameter = (index: number, property: BusProperties, value: any) => {
         return this.setParameter("Bus", index, property, value);
     };
 
     /**
-     * @param  {()=>any} fn Function which should be called if something changes
+     * Registers a listener for mixer parameter and macro button changes.
+     *
+     * @param fn - Callback invoked without arguments when either change check reports an update during polling.
      */
     public attachChangeEvent = (fn: () => any) => {
         this.eventPool.push(fn);
     };
     /**
-     * @param parameterName Name of the parameter that should be get
-     * @returns {any} Parameter value
+     * Reads a parameter by its full Remote API name.
+     *
+     * @param parameterName - Parameter name such as `Strip[0].Gain` or `vban.Enable`.
+     * @returns A numeric or string value. If the native call leaves the result buffer untouched, the value is `0`
+     * for numeric parameters or an empty string for text parameters.
+     * @throws {Error} If the connector is disconnected.
      */
     public getOption = (parameterName: string) => {
         if (!this.isConnected) {
@@ -325,8 +368,11 @@ export default class Voicemeeter {
         return valuePtr[0];
     };
     /**
-     * Sets an option.
-     * @param {string} option Option to set
+     * Sends a Voicemeeter parameter script to the Remote API.
+     *
+     * @param option - One or more semicolon-terminated assignments, such as `Strip[0].Mute=1;Bus[0].Gain=-5;`.
+     * @returns A promise that resolves with `undefined` after a 200 ms delay. The delay runs independently of when
+     * Voicemeeter applies the assignments.
      */
     public setOption = (option: string) => {
         const script = Buffer.alloc(option.length + 1);
@@ -338,18 +384,21 @@ export default class Voicemeeter {
     };
 
     /**
-     * Checks if any macro button has unsaved changes
+     * Polls the Remote API for changes to macro button status.
+     *
+     * @returns The native status code. `1` indicates a change, `0` indicates no change, and negative values indicate errors.
      */
     public isMacroButtonDirty = () => {
         return libVM.VBVMR_MacroButton_IsDirty();
     };
 
     /**
-     * Gets the status of a specific macro button
-     * @param {number} buttonIndex - The index of the macro button
-     * @param {number} [bitmode=0] - Bit mode parameter (optional, defaults to MacroButtonModes.DEFAULT)
-     * @returns {number} The current status value of the macro button
-     * @throws {Error} Throws an error if failed to get the button status
+     * Reads a macro button's status.
+     *
+     * @param buttonIndex - Zero-based macro button index.
+     * @param bitmode - The {@link MacroButtonModes} member that selects which status to read. Defaults to `DEFAULT`.
+     * @returns The current numeric value for the selected mode.
+     * @throws {Error} If the Remote API reports a read failure.
      */
     public getMacroButtonStatus = (buttonIndex: number, bitmode: number = MacroButtonModes.DEFAULT): number => {
         const valuePtr = [0];
@@ -361,11 +410,12 @@ export default class Voicemeeter {
     };
 
     /**
-     * Sets the status of a specific macro button
-     * @param {number} buttonIndex - The index of the macro button
-     * @param {number} value - The status value to set
-     * @param {number} [bitmode=0] - Bit mode parameter (optional, defaults to MacroButtonModes.DEFAULT)
-     * @throws {Error} Throws an error if failed to set the button status
+     * Updates a macro button's status.
+     *
+     * @param buttonIndex - Zero-based macro button index.
+     * @param value - Numeric value for the selected mode. In default mode, `1` presses the button and `0` releases it.
+     * @param bitmode - The {@link MacroButtonModes} member that selects which status to update. Defaults to `DEFAULT`.
+     * @throws {Error} If the Remote API reports a write failure.
      */
     public setMacroButtonStatus = (buttonIndex: number, value: number, bitmode: number = MacroButtonModes.DEFAULT): void => {
         const result = libVM.VBVMR_MacroButton_SetStatus(buttonIndex, value, bitmode);
@@ -375,7 +425,8 @@ export default class Voicemeeter {
     };
 
     /**
-     * The amount of input channels per voicemeeter version
+     * Number of strip audio channels by Voicemeeter edition. In a main audio callback, this count gives the offset
+     * of the first bus channel in the input buffer.
      */
     public static inputChannelCountMap: Record<Exclude<VoiceMeeterTypes, undefined>, number> = {
         voicemeeter: 12,
@@ -384,7 +435,7 @@ export default class Voicemeeter {
     };
 
     /**
-     * The amount of output channels per voicemeeter version
+     * Number of bus audio channels by Voicemeeter edition.
      */
     public static outputChannelCountMap: Record<Exclude<VoiceMeeterTypes, undefined>, number> = {
         voicemeeter: 16,
@@ -393,16 +444,16 @@ export default class Voicemeeter {
     };
 
     /**
-     * Registers an audio callback function to process/change real time audio stream data from Voicemeeter.
-     * @description For more detailed info about the audio callback system, see the Voicemeeter Remote API pdf and VoicemeeterRemote.h on https://github.com/vburel2018/Voicemeeter-SDK
-     * @param {AudioCallbackModes} mode - The audio callback type. See {@link AudioCallbackModes}
-     * @param {string} clientName - Name of the application registering the callback (max 64 ASCII chars)
-     * @param {AudioCallbackFunction} callback - Function called for each audio stream event.
-     * The first argument is an Error if one occurs, otherwise null. The second argument provides the decoded audio event.
-     * @param {Object} [config] - Optional configuration object.
-     * @param {Buffer} [config.lpUser] - Optional user context pointer passed to the callback.
-     * @param {boolean} [config.restartOnChangedStream=true] - If true, automatically restarts the callback when the audio stream changes. Defaults to true
-     * @throws {Error} Throws an error if the callback is already registered, or if registration fails.
+     * Registers a real-time audio processor for one stream. Call {@link Voicemeeter.startAudioCallback} to start delivery.
+     *
+     * @param mode - The {@link AudioCallbackModes} member for the input insert, output insert, or main stream.
+     * @param clientName - Application name for the DLL's 64-byte buffer. Use up to 63 ASCII characters to leave room for the terminator.
+     * @param callback - Receives stream lifecycle events and audio buffers.
+     * @param [config] - Optional callback settings.
+     * @param [config.lpUser] - Context buffer exposed as `event.lpUser`. The event carries `null` by default.
+     * @param [config.restartOnChangedStream=true] - Attempt to restart delivery after a stream change.
+     * @throws {Error} If the mode already has a callback or native registration fails.
+     * @see {@link https://download.vb-audio.com/Download_CABLE/VoicemeeterRemoteAPI.pdf | Voicemeeter Remote API callback documentation}
      */
     public registerAudioCallback = (
         mode: AudioCallbackModes,
@@ -417,8 +468,9 @@ export default class Voicemeeter {
             throw new Error(`Audio callback for "${mode}" is already registered.`);
         }
 
+        const lpUser = config?.lpUser ?? null;
         this.audioCallbackStates[mode].pointer = koffi.register(
-            (lpUser: Buffer, nCommand: number, lpData: unknown, nnn: number): number => {
+            (_userPointer: bigint | null, nCommand: number, lpData: unknown, nnn: number): number => {
                 let audioCallbackEvent: AudioCallbackEvent | undefined;
 
                 try {
@@ -494,12 +546,7 @@ export default class Voicemeeter {
         const clientNamePtr = Buffer.alloc(64);
         clientNamePtr.write(clientName);
 
-        const result = libVM.VBVMR_AudioCallbackRegister(
-            mode,
-            this.audioCallbackStates[mode].pointer,
-            config?.lpUser ?? null,
-            clientNamePtr
-        );
+        const result = libVM.VBVMR_AudioCallbackRegister(mode, this.audioCallbackStates[mode].pointer, lpUser, clientNamePtr);
 
         switch (result) {
             case 0: {
@@ -520,8 +567,9 @@ export default class Voicemeeter {
     };
 
     /**
-     * Starts the audio stream to the audio callback.
-     * @returns {Promise<void>} Resolves when started, rejects with Error if failed.
+     * Starts audio delivery to the registered callbacks.
+     *
+     * @returns A promise that resolves on the first `STARTING` event and rejects with an `Error` if the start request fails.
      */
     public startAudioCallback = (): Promise<void> => {
         return new Promise((resolve, reject) => {
@@ -550,8 +598,9 @@ export default class Voicemeeter {
     };
 
     /**
-     * Stops the audio stream to the audio callback.
-     * @returns {Promise<void>} Resolves when stopped, rejects with Error if failed.
+     * Stops audio delivery. The callbacks stay registered for a later start.
+     *
+     * @returns A promise that resolves on the first `ENDING` event. A native failure rejects with a string describing the failure.
      */
     public stopAudioCallback = (): Promise<void> => {
         return new Promise((resolve, reject) => {
@@ -581,10 +630,11 @@ export default class Voicemeeter {
     };
 
     /**
-     * Unregisters the audio callback.
-     * @description Internally voicemeeter automatically calls stopAudioCallback(), so it's not strictly necessary to stop and then unregister.
-     * @param {AudioCallbackModes} mode - The audio callback type. See {@link AudioCallbackModes}
-     * @returns {Promise<void>} Resolves when unregistered, rejects with Error if failed.
+     * Unregisters the callback for one mode. Voicemeeter stops the callback as part of unregistering it.
+     *
+     * @param mode - The {@link AudioCallbackModes} member whose callback should be removed.
+     * @returns A promise that resolves once the callback is unregistered, waiting for its `ENDING` event if it is active.
+     * It rejects with an `Error` if the mode has no registered callback or the native unregister request fails.
      */
     public unregisterAudioCallback = (mode: AudioCallbackModes): Promise<void> => {
         return new Promise((resolve, reject) => {
@@ -625,8 +675,10 @@ export default class Voicemeeter {
     };
 
     /**
-     * Unregisters all registered audio callbacks.
-     * @returns {Promise<void[]>} Resolves when all callbacks are unregistered.
+     * Unregisters the callbacks for all registered modes.
+     *
+     * @returns A promise that resolves to one `undefined` entry per removed callback, or an empty array when none are registered.
+     * It rejects if any unregister request fails.
      */
     public unregisterAllAudioCallbacks = (): Promise<void[]> => {
         const promises: Array<Promise<void>> = [];
@@ -640,8 +692,9 @@ export default class Voicemeeter {
     };
 
     /**
-     * Resolves all pending promises for a given audio callback event type.
-     * @param {"start"|"stop"} type - The event type to resolve ('start' or 'stop').
+     * Resolves the promises waiting for a stream lifecycle event.
+     *
+     * @param type - The queue to drain for the received event.
      */
     private resolveAudioCallbackEvent(type: "start" | "stop"): void {
         while (this.awaitAudioCallbackEvents[type].length > 0) {
@@ -653,9 +706,9 @@ export default class Voicemeeter {
     }
 
     /**
-     * Converts raw callback data to an AudioCallbackInfo object.
-     * @param {unknown} lpData - Raw data pointer from Voicemeeter.
-     * @returns {AudioCallbackInfo} Decoded audio callback info.
+     * Decodes the stream format from a lifecycle event.
+     *
+     * @param lpData - Pointer to the native stream info struct.
      */
     private convertToAudioCallbackInfo = (lpData: unknown): AudioCallbackInfo => {
         const rawData = koffi.decode(lpData, AudioInfoStruct) as VBVMR_T_AUDIOINFO;
@@ -666,9 +719,9 @@ export default class Voicemeeter {
     };
 
     /**
-     * Converts raw callback data to an AudioCallbackBuffer object.
-     * @param {unknown} lpData - Raw data pointer from Voicemeeter.
-     * @returns {AudioCallbackBuffer} Decoded audio buffer data.
+     * Decodes the frame metadata and creates views over the native channel buffers.
+     *
+     * @param lpData - Pointer to the native audio buffer struct.
      */
     private convertToAudioCallbackBuffer = (lpData: unknown): AudioCallbackBuffer => {
         const rawData = koffi.decode(lpData, AudioBufferStruct) as VBVMR_T_AUDIOBUFFER;
@@ -691,9 +744,10 @@ export default class Voicemeeter {
     };
 
     /**
-     * Converts an unknown error value to an Error object.
-     * @param {unknown} unknownError - An unknown error value.
-     * @returns {Error} Converted Error object.
+     * Normalizes a caught value to the error type expected by the audio callback.
+     *
+     * @param unknownError - Value thrown or rejected during callback handling.
+     * @returns The original `Error` or a new one with a message derived from the value.
      */
     private convertToErrorObject = (unknownError: unknown): Error => {
         if (unknownError instanceof Error) {
@@ -706,7 +760,7 @@ export default class Voicemeeter {
     };
 
     /**
-     * Checks whether properties has been changed and calls all event listeners
+     * Polls both change flags and notifies each listener once if either reports a change.
      */
     private checkPropertyChange = () => {
         let hasChanges = false;
@@ -727,8 +781,9 @@ export default class Voicemeeter {
     };
 
     /**
-     * Gets installed voicemeeter type.
-     * Means Voicemeeter(normal,banana,potato)
+     * Maps the running mixer's native edition code to a connector edition name.
+     *
+     * @throws {Error} If the edition cannot be read or the code is unrecognized.
      */
     private getVoicemeeterType = (): VoiceMeeterTypes => {
         const typePtr = [0];
@@ -756,7 +811,9 @@ export default class Voicemeeter {
     };
 
     /**
-     * Returns the installed voicemeeter version
+     * Decodes the running mixer's packed version number into four dotted components.
+     *
+     * @throws {Error} If the Remote API cannot read the version.
      */
     private getVoicemeeterVersion = () => {
         const versionPtr = [0];
@@ -773,10 +830,11 @@ export default class Voicemeeter {
     };
 
     /**
-     * Gets a parameter of voicemeeter
-     * @param  {'Strip'|'Bus'} selector Strip or Bus
-     * @param  {number} index Number of strip or bus
-     * @param  {StripProperties|BusProperties} property Property which should be read
+     * Builds a fully qualified mixer parameter name and reads its value.
+     *
+     * @param selector - Mixer object addressed by the parameter.
+     * @param index - Zero-based index of the strip or bus.
+     * @param property - Parameter to read on that object.
      */
     private getParameter = (selector: "Strip" | "Bus", index: number, property: StripProperties | BusProperties) => {
         const parameterName = `${selector}[${index}].${property}`;
@@ -784,11 +842,12 @@ export default class Voicemeeter {
     };
 
     /**
-     * Sets a parameter of a bus or Strip
-     * @param  {'Strip'|'Bus'} selector
-     * @param  {number} index Number of strip or bus
-     * @param  {StripProperties|BusProperties} property Propertyname which should be changed
-     * @param  {any} value Property value
+     * Builds and submits a script assignment for a mixer parameter.
+     *
+     * @param selector - Mixer object addressed by the parameter.
+     * @param index - Zero-based index of the strip or bus.
+     * @param property - Parameter to set on that object.
+     * @param value - Value interpolated directly into the assignment.
      */
     private setParameter = (
         selector: "Strip" | "Bus",
@@ -803,11 +862,11 @@ export default class Voicemeeter {
         return this.setOption(scriptString);
     };
     /**
-     * Gets realtime audio level see the VoicemeeterRemote API: [VoicemeeterRemote.h GetLevel](https://github.com/mirror/equalizerapo/blob/7aece1b788fce5aa11873f3842a0d01f7c78454b/VoicemeeterClient/VoicemeeterRemote.h#L284),
-     * for more details about the parameters
-     * @param {0|1|2|3} type 0 = pre fader input levels. 1 = post fader input levels. 2= post Mute input levels. 3= output levels
-     * @param channel audio channel zero based index
-     * @returns {float} Current audio level
+     * Reads the current meter level for a single audio channel.
+     *
+     * @param type - Meter position. `0` is pre-fader input, `1` is post-fader input, `2` is post-mute input, and `3` is bus output.
+     * @param channel - Zero-based audio channel index within the selected input or output channels.
+     * @returns The level reported by the Remote API, or `0` if the native call leaves the result untouched.
      */
     public getLevel = (type: 0 | 1 | 2 | 3, channel: number) => {
         const levelPtr = [0];

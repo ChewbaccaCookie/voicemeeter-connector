@@ -1,0 +1,9 @@
+{
+    "$schema": "https://unpkg.com/knip@6.53.0/schema.json",
+    "include": ["dependencies", "unlisted"],
+    "workspaces": {
+        "examples/*": {
+            "entry": ["example.{js,ts}", "example-audiocallback.{js,ts}"]
+        }
+    }
+}
