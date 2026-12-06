@@ -1,0 +1,31 @@
+name: Semantic pull request
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: semantic-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  conventional-commits:
+    name: Check PR title
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Validate Conventional Commit format
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+
+          const { pull_request: pullRequest } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+          const conventionalSubject = /^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^()\s]+\))?!?: \S.*$/u;
+          if (!conventionalSubject.test(pullRequest.title)) {
+            console.log("::error::Use Conventional Commit format for the pull request title, such as fix(audio): handle stream changes.");
+            process.exitCode = 1;
+          }
+          JS

@@ -14,14 +14,14 @@
         "examples/*"
     ],
     "scripts": {
-        "format": "prettier --write .",
-        "format:check": "prettier --check .",
+        "format": "prettier --check .",
+        "format:fix": "prettier --write .",
         "build": "npm run build --workspace=lib",
         "lint": "tsc --project tsconfig.json --noEmit && eslint . --max-warnings=0",
         "lint:fix": "eslint . --fix",
         "knip": "knip",
         "test": "vitest run",
-        "check": "npm run build && npm run format:check && npm run lint && npm run knip && npm test"
+        "check": "npm run build && npm run format && npm run lint && npm run knip && npm test"
     },
     "allowScripts": {
         "esbuild@0.28.2": true,

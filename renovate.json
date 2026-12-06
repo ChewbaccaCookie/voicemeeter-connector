@@ -1,6 +1,7 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "automerge": false,
+    "autoApprove": true,
+    "automerge": true,
     "extends": [
         "github>ChewbaccaCookie/chewbaccacookie-configs:renovate-config#a83ee579b92fe47c0c220ffb0f12aa45ef8adf74",
         ":pinAllExceptPeerDependencies",
@@ -10,6 +11,7 @@
     "lockFileMaintenance": {
         "enabled": true
     },
+
     "packageRules": [
         {
             "enabled": true,
@@ -26,5 +28,6 @@
             "matchDatasources": ["npm"],
             "matchPackageNames": ["typescript"]
         }
-    ]
+    ],
+    "semanticCommits": "enabled"
 }

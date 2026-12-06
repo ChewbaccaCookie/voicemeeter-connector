@@ -19,6 +19,7 @@ jobs:
       contents: read
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      package-version: ${{ steps.pack.outputs.version }}
       node-version: ${{ steps.mise.outputs.node }}
       npm-version: ${{ steps.mise.outputs.npm }}
     steps:
@@ -42,11 +43,14 @@ jobs:
         run: mise exec -- npm run check
 
       - name: 📦 Pack the verified workspace
+        id: pack
         run: |
           Copy-Item README.md, LICENSE -Destination lib
           $package = mise exec -- npm pack --workspace=lib --ignore-scripts --json --pack-destination "$env:RUNNER_TEMP" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not $package.version) { throw "npm pack did not report a package version." }
           Move-Item -LiteralPath (Join-Path $env:RUNNER_TEMP $package.filename) -Destination (Join-Path $env:RUNNER_TEMP package.tgz)
+          "version=$($package.version)" >> $env:GITHUB_OUTPUT
 
       - name: 📤 Upload the npm tarball
         id: upload
@@ -85,3 +89,36 @@ jobs:
           : "${NPM_VERSION:?Missing pinned npm version}"
           npm exec --yes --ignore-scripts --registry=https://registry.npmjs.org/ --package="npm@$NPM_VERSION" -- \
             npm stage publish "$RUNNER_TEMP/npm-release/package.tgz" --access public --ignore-scripts --registry=https://registry.npmjs.org/
+
+  github-release:
+    name: Create GitHub Release
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: 📝 Generate notes and create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_VERSION: ${{ needs.package.outputs.package-version }}
+        run: |
+          : "${PACKAGE_VERSION:?Missing package version}"
+          if gh release view "$PACKAGE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub Release $PACKAGE_VERSION already exists."
+            exit 0
+          fi
+
+          tag_ref="refs/tags/$PACKAGE_VERSION"
+          tag_commit=$(git ls-remote --tags --sort=refname "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$tag_ref" "$tag_ref^{}" | tail -n 1 | cut -f 1)
+          if [[ -n "$tag_commit" && "$tag_commit" != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $PACKAGE_VERSION points to $tag_commit, expected $GITHUB_SHA."
+            exit 1
+          fi
+
+          gh release create "$PACKAGE_VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Release $PACKAGE_VERSION" \
+            --generate-notes
