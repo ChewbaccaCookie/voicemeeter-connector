@@ -291,8 +291,8 @@ chmod +x .githooks/pre-commit
 git config --local core.hooksPath .githooks
 ```
 
-When updating a mise tool, regenerate `mise.lock` with `mise lock`. For Gitleaks, also update the scanner version and Linux SHA-256 in
-`.github/workflows/ci-check-pull-request.yml`.
+When updating a mise tool, run `mise lock` and commit `mise.lock` together with the dependency files listed by `mise lock --sidecars`. For
+Gitleaks, also update the scanner version and Linux SHA-256 in `.github/workflows/ci-check-pull-request.yml`.
 
 ### npm releases
 
