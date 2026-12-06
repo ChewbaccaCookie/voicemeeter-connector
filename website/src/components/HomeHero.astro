@@ -1,0 +1,77 @@
+---
+import { LinkButton } from "@astrojs/starlight/components";
+import Hero from "@astrojs/starlight/components/Hero.astro";
+import { version } from "../../source.ts";
+import BananaWalkthrough from "./BananaWalkthrough.astro";
+
+const { entry } = Astro.locals.starlightRoute;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+{entry.id === "" ? (
+    <section class="connector-hero">
+        <div class="intro">
+            <a class="release" href={`https://github.com/ChewbaccaCookie/voicemeeter-connector/releases/tag/${version}`}>
+                v{version} release notes
+            </a>
+            <h1 id="_top">{entry.data.title}</h1>
+            <p>Control your Voicemeeter mixer from Node.js on Windows.</p>
+            <div class="actions">
+                <LinkButton href={`${base}/quickstart/`} icon="right-arrow">
+                    Quickstart
+                </LinkButton>
+                <LinkButton href={`${base}/api/readme/`} variant="secondary">
+                    API reference
+                </LinkButton>
+            </div>
+        </div>
+        <div class="sample">
+            <BananaWalkthrough showcase />
+        </div>
+    </section>
+) : (
+    <Hero />
+)}
+
+<style>
+    .connector-hero {
+        display: grid;
+        justify-items: center;
+        gap: clamp(1.75rem, 4vw, 2.75rem);
+        margin: 0 auto 2.5rem;
+        padding: clamp(1.25rem, 3vw, 2.5rem) 0 1.5rem;
+        background: radial-gradient(ellipse at 50% 70%, var(--sl-color-accent-low), transparent 68%);
+    }
+    .intro {
+        text-align: center;
+    }
+    .release {
+        color: var(--sl-color-accent-high);
+        font: 500 0.8rem/1.5 var(--sl-font-mono, monospace);
+        text-underline-offset: 0.25em;
+    }
+    h1 {
+        margin: 0.6rem 0;
+        color: var(--sl-color-white);
+        font-size: clamp(2.5rem, 5vw, 4.35rem);
+        line-height: 1.04;
+        letter-spacing: -0.055em;
+    }
+    p {
+        color: var(--sl-color-gray-2);
+        font-size: var(--sl-text-lg);
+        margin: 0;
+    }
+    .actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-top: 1.1rem;
+    }
+    .sample {
+        width: min(100%, 38rem);
+        min-width: 0;
+    }
+</style>

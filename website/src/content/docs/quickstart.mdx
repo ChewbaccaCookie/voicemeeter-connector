@@ -1,0 +1,32 @@
+---
+title: Quickstart
+description: Install the connector and set your first Voicemeeter input level.
+---
+
+import { Code, Steps } from "@astrojs/starlight/components";
+import { engines } from "../../../source.ts";
+import quickstart from "../../quickstart.mjs?raw";
+
+You need Windows, Node.js {engines.node}, and an installed copy of [Voicemeeter, Banana, or Potato](../voicemeeter/#download-voicemeeter). Open Voicemeeter before running the example.
+
+<Steps>
+
+1. Install the connector in your Node.js project.
+
+    ```sh
+    npm install voicemeeter-connector
+    ```
+
+2. Save this as `gain.mjs`. Strip `0` is the first input in your mixer. The script sets its gain to −10 dB, prints the value, and disconnects.
+
+    <Code code={quickstart} lang="js" title="gain.mjs" />
+
+3. Run the script.
+
+    ```sh
+    node gain.mjs
+    ```
+
+</Steps>
+
+See the [examples](../examples/) for TypeScript and CommonJS, or look up the methods in the [API reference](../api/classes/voicemeeter/).

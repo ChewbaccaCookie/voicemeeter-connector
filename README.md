@@ -3,6 +3,10 @@
 [![npm version](https://img.shields.io/npm/v/voicemeeter-connector.svg)](https://www.npmjs.com/package/voicemeeter-connector)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+[Documentation](https://chewbaccacookie.github.io/voicemeeter-connector/) ·
+[Quickstart](https://chewbaccacookie.github.io/voicemeeter-connector/quickstart/) ·
+[API reference](https://chewbaccacookie.github.io/voicemeeter-connector/api/readme/)
+
 A modern Node.js (TypeScript) connector for the official
 [VoicemeeterRemoteAPI](https://download.vb-audio.com/Download_CABLE/VoicemeeterRemoteAPI.pdf), supporting Voicemeeter, Voicemeeter Banana,
 and Voicemeeter Potato. Control and automate your Voicemeeter audio mixer from JavaScript or TypeScript with ease.
@@ -295,6 +299,16 @@ mise exec -- npm run check
 The checks build the library and run Prettier, TypeScript, ESLint, Knip, and Vitest. The tests load the built package through CommonJS and
 ES modules without opening the Voicemeeter DLL. npm blocks dependency install scripts that have no entry in `allowScripts`. Run
 `mise exec -- npm install-scripts ls` to review those entries when updating dependencies.
+
+### Documentation
+
+After installing the root dependencies, run `npm --prefix website ci` and `npm --prefix website start` to preview the site. Run
+`npm --prefix website run check` for Prettier, ESLint, and TypeScript checks. The API reference is generated from the library's public
+exports, and the examples are read from `examples/`.
+
+When the release workflow runs on main, it builds the documentation from the same commit as the verified npm package and deploys it to
+GitHub Pages. The site can go live while npm publication is pending. Select **GitHub Actions** as the publishing source in the repository's
+Pages settings.
 
 To scan staged changes before every commit, enable the Gitleaks hook once per clone. Run these commands in Git Bash on Windows.
 

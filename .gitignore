@@ -4,7 +4,10 @@ dist
 test
 src/**.js
 .idea/*
-docs
+/docs
+/website/.astro/
+/website/src/content/docs/api/
+/.release-source/
 coverage
 .nyc_output
 *.log

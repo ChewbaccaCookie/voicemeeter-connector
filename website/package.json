@@ -1,0 +1,42 @@
+{
+    "name": "voicemeeter-connector-docs",
+    "homepage": "https://chewbaccacookie.github.io/voicemeeter-connector/",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "astro dev",
+        "build": "astro build",
+        "preview": "astro preview",
+        "format": "prettier --write . --plugin prettier-plugin-astro --ignore-path ../.prettierignore",
+        "format:check": "prettier --check . --plugin prettier-plugin-astro --ignore-path ../.prettierignore",
+        "lint": "eslint . --max-warnings=0",
+        "typecheck": "astro check --minimumSeverity warning",
+        "check": "npm run format:check && npm run lint && npm run typecheck"
+    },
+    "dependencies": {
+        "@astrojs/markdown-remark": "7.3.10",
+        "@astrojs/starlight": "0.43.2",
+        "@types/node": "24.19.4",
+        "astro": "7.4.14",
+        "starlight-typedoc": "0.23.3",
+        "typedoc": "0.28.20",
+        "typedoc-plugin-markdown": "4.14.1",
+        "typescript": "6.0.3"
+    },
+    "devDependencies": {
+        "@astrojs/check": "0.9.12",
+        "@chewbaccacookie/eslint-config": "1.4.1",
+        "@chewbaccacookie/prettier-config": "1.4.1",
+        "@typescript-eslint/parser": "8.74.0",
+        "eslint": "10.16.0",
+        "eslint-plugin-astro": "3.2.3",
+        "prettier": "3.10.2",
+        "prettier-plugin-astro": "1.1.2",
+        "typescript-eslint": "8.74.0"
+    },
+    "overrides": {
+        "eslint-plugin-react": {
+            "eslint": "$eslint"
+        }
+    }
+}

@@ -1,5 +1,6 @@
 {
     "name": "voicemeeter-connector-workspace",
+    "homepage": "https://chewbaccacookie.github.io/voicemeeter-connector/",
     "private": true,
     "type": "module",
     "description": "Development workspace for Voicemeeter Connector.",
