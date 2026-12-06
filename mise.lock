@@ -87,3 +87,28 @@ version = "12.2.3"
 aube = { path = ".mise/locks/npm/12.2.3", digest = "sha256:0b9cf97a4915aa77144036b59e533db3fa3b3fd1f572816a6c1a9603d866f34f" }
 backend = "npm:npm"
 specifiers = ["12.2.3"]
+unsupported_platforms = ["windows-x64"]
+
+[tools.npm."platforms.linux-arm64"]
+checksum = "sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897"
+url = "https://registry.npmjs.org/npm/-/npm-12.2.3.tgz"
+
+[tools.npm."platforms.linux-arm64-musl"]
+checksum = "sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897"
+url = "https://registry.npmjs.org/npm/-/npm-12.2.3.tgz"
+
+[tools.npm."platforms.linux-x64"]
+checksum = "sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897"
+url = "https://registry.npmjs.org/npm/-/npm-12.2.3.tgz"
+
+[tools.npm."platforms.linux-x64-musl"]
+checksum = "sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897"
+url = "https://registry.npmjs.org/npm/-/npm-12.2.3.tgz"
+
+[tools.npm."platforms.macos-arm64"]
+checksum = "sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897"
+url = "https://registry.npmjs.org/npm/-/npm-12.2.3.tgz"
+
+[tools.npm."platforms.macos-x64"]
+checksum = "sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897"
+url = "https://registry.npmjs.org/npm/-/npm-12.2.3.tgz"
