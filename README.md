@@ -294,15 +294,6 @@ git config --local core.hooksPath .githooks
 When updating a mise tool, run `mise lock` and commit `mise.lock` together with the dependency files listed by `mise lock --sidecars`. For
 Gitleaks, also update the scanner version and Linux SHA-256 in `.github/workflows/ci-check-pull-request.yml`.
 
-### npm releases
-
-Configure the npm Trusted Publisher for `ChewbaccaCookie/voicemeeter-connector`, workflow `ci-release-package.yml`, and GitHub environment
-`npm-release`. Grant permission to stage only and restrict the GitHub environment to `main`.
-
-After updating the version in `lib/package.json` and refreshing `package-lock.json`, run **🚀 Stage npm Release** from `main`. The workflow
-builds and checks the package on Windows, then submits the tarball to npm. Review and approve it on npm using 2FA, then create the
-corresponding GitHub Release.
-
 ---
 
 ## 📄 License
