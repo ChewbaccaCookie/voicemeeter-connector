@@ -1,0 +1,18 @@
+---
+title: Examples
+description: Control mixer parameters and work with audio callbacks in TypeScript, ESM, and CommonJS.
+---
+
+import ExampleTabs from "../../components/ExampleTabs.astro";
+
+## Mixer controls
+
+This example sets strip gain, reads levels, changes a macro button, and shows a simple audio passthrough. Strips are inputs and buses are outputs. Both use zero-based indices.
+
+<ExampleTabs stem="example" />
+
+## Audio callbacks
+
+These examples show how to receive audio buffers and handle the stream lifecycle. Follow the [quickstart](../quickstart/) first so you can verify your connection before registering a callback.
+
+<ExampleTabs stem="example-audiocallback" />

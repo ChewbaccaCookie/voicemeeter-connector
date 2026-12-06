@@ -1,6 +1,7 @@
 import config from "@chewbaccacookie/eslint-config/typescript";
 
 export default [
+    { ignores: ["website/**"] },
     ...config,
     {
         files: ["lib/rollup.config.mjs", "lib/tests/entrypoints.test.mjs"],

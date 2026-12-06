@@ -3,3 +3,6 @@
 /lib/LICENSE
 /lib/README.md
 /package-lock.json
+/website/package-lock.json
+/website/.astro/
+/website/src/content/docs/api/

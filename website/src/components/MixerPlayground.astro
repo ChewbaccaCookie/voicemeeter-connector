@@ -1,0 +1,361 @@
+---
+const channels = [
+    { name: "Microphone", address: "Strip 0", index: 0, bus: false, gain: 0, route: "A1" },
+    { name: "System audio", address: "Strip 3", index: 3, bus: false, gain: -8, route: "B1" },
+    { name: "A1", address: "Bus 0", index: 0, bus: true, gain: 0, route: "" },
+    { name: "B1", address: "Bus 3", index: 3, bus: true, gain: 0, route: "" },
+];
+---
+
+<section id="mixer-playground" class="console not-content" aria-label="Interactive mixing desk">
+    <header class="rail">
+        <strong>Mix desk</strong>
+        <span>Banana layout · Simulation</span>
+    </header>
+    <div class="banks">
+        {["Inputs", "Master outputs"].map((bank, bankIndex) => (
+            <section class:list={["bank", { master: bankIndex === 1 }]} aria-label={bank}>
+                <h2>{bank}</h2>
+                <div class="strips">
+                    {channels
+                        .filter((channel) => channel.bus === Boolean(bankIndex))
+                        .map((channel) => (
+                            <section
+                                class="channel"
+                                data-index={channel.index}
+                                data-kind={channel.bus ? "Bus" : "Strip"}
+                                aria-label={channel.name}>
+                                <small>{channel.address}</small>
+                                <h3>{channel.name}</h3>
+                                <output aria-hidden="true">{channel.gain} dB</output>
+                                <div class="faders">
+                                    <div class="meter" aria-hidden="true">
+                                        <i></i>
+                                        <i></i>
+                                    </div>
+                                    <div class="scale" aria-hidden="true">
+                                        <span>+12</span>
+                                        <span>−12</span>
+                                        <span>−36</span>
+                                        <span>−60</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min="-60"
+                                        max="12"
+                                        value={channel.gain}
+                                        aria-label={channel.name + " gain"}
+                                        aria-valuetext={channel.gain + " dB"}
+                                    />
+                                </div>
+                                <div class="switches">
+                                    {!channel.bus &&
+                                        ["A1", "B1"].map((route) => (
+                                            <button
+                                                type="button"
+                                                data-property={route}
+                                                aria-label={channel.name + " route to " + route}
+                                                aria-pressed={channel.route === route}>
+                                                {route}
+                                            </button>
+                                        ))}
+                                    <button type="button" data-property="Mute" aria-label={"Mute " + channel.name} aria-pressed="false">
+                                        Mute
+                                    </button>
+                                </div>
+                            </section>
+                        ))}
+                </div>
+            </section>
+        ))}
+    </div>
+    <section class="script">
+        <h2>Connector code</h2>
+        <pre><code id="mixer-command">// Move a fader or run the first step.</code></pre>
+        <button type="button" id="mixer-step">
+            Run first step
+        </button>
+        <p id="mixer-result" role="status">
+            Microphone feeds A1. System audio feeds B1.
+        </p>
+    </section>
+</section>
+
+<script>
+    const desk = document.querySelector<HTMLElement>("#mixer-playground")!;
+    const strips = [...desk.querySelectorAll<HTMLElement>(".channel")];
+    const command = desk.querySelector<HTMLElement>("code")!;
+    const result = desk.querySelector<HTMLElement>('[role="status"]')!;
+    const step = desk.querySelector<HTMLButtonElement>("#mixer-step")!;
+    const inputs = strips.filter((strip) => strip.dataset.kind === "Strip");
+    const masters = strips.filter((strip) => strip.dataset.kind === "Bus");
+    type Property = "Gain" | "Mute" | "A1" | "B1";
+    const fader = (strip: HTMLElement) => strip.querySelector("input")!;
+    const pressed = (strip: HTMLElement, property: Property) =>
+        strip.querySelector(`[data-property="${property}"]`)?.getAttribute("aria-pressed") === "true";
+    const amplitude = (strip: HTMLElement) => (pressed(strip, "Mute") ? 0 : 10 ** (fader(strip).valueAsNumber / 20));
+    const meter = (strip: HTMLElement, signal: number) => {
+        const height = Math.min(1, Math.max(0, (20 * Math.log10(signal) + 60) / 60));
+        strip.style.setProperty("--meter", String(height));
+    };
+    const refresh = () => {
+        const signals = inputs.map((strip) => amplitude(strip) * 0.25);
+        inputs.forEach((strip, index) => meter(strip, signals[index]));
+        masters.forEach((master) => {
+            const route = master.dataset.index === "0" ? "A1" : "B1";
+            const mix = inputs.reduce((sum, strip, index) => sum + (pressed(strip, route) ? signals[index] : 0), 0);
+            meter(master, mix * amplitude(master));
+        });
+    };
+    const apply = (strip: HTMLElement, property: Property, value: number) => {
+        if (property === "Gain") {
+            fader(strip).value = String(value);
+            fader(strip).setAttribute("aria-valuetext", `${value} dB`);
+            strip.querySelector("output")!.value = `${value} dB`;
+        } else {
+            strip.querySelector(`[data-property="${property}"]`)!.setAttribute("aria-pressed", String(Boolean(value)));
+        }
+        const kind = strip.dataset.kind;
+        command.textContent = `await vm.set${kind}Parameter(${strip.dataset.index}, ${kind}Properties.${property}, ${value});`;
+        result.textContent = `${strip.getAttribute("aria-label")} · ${property} ${property === "Gain" ? value + " dB" : value ? "on" : "off"}`;
+        refresh();
+    };
+    for (const strip of strips) {
+        fader(strip).addEventListener("input", () => apply(strip, "Gain", fader(strip).valueAsNumber));
+        for (const button of strip.querySelectorAll<HTMLButtonElement>("button")) {
+            const property = button.dataset.property as Property;
+            button.addEventListener("click", () => apply(strip, property, Number(!pressed(strip, property))));
+        }
+    }
+    desk.addEventListener("keydown", (event) => {
+        if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+        const strip = (event.target as HTMLElement).closest(".channel") ?? inputs[0];
+        const key = event.key.toLowerCase();
+        if (key === "m" || key === "a") strip.querySelector<HTMLButtonElement>(`[data-property="${key === "m" ? "Mute" : "A1"}"]`)?.click();
+    });
+    const sequence: [Property, number][] = [
+        ["Gain", -10],
+        ["Mute", 1],
+        ["Mute", 0],
+        ["A1", 0],
+        ["A1", 1],
+        ["Gain", 0],
+    ];
+    let position = 0;
+    step.addEventListener("click", () => {
+        apply(inputs[0], ...sequence[position]);
+        position = (position + 1) % sequence.length;
+        step.textContent = position === 0 ? "Run sequence again" : `Run step ${position + 1} of ${sequence.length}`;
+    });
+    refresh();
+</script>
+
+<style>
+    .console {
+        margin-block: 1.5rem;
+        background: #171c22;
+        color: #e5e9ec;
+        border: 1px solid #48545e;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 12px 30px #0002;
+        color-scheme: dark;
+        font-family: var(--sl-font);
+    }
+    .rail {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        padding: 0.8rem 1rem;
+        border-bottom: 1px solid #515a62;
+        background: linear-gradient(#35404b, #29323a);
+    }
+    .rail strong {
+        font-size: 1.15rem;
+        letter-spacing: -0.03em;
+    }
+    .rail span,
+    small,
+    .scale,
+    output {
+        font-family: var(--sl-font-mono);
+    }
+    .rail span,
+    small {
+        font-size: 0.72rem;
+        color: #c1ccd1;
+    }
+    .banks {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: 0.6rem;
+        padding: 0.65rem;
+    }
+    .bank {
+        --accent: #80debf;
+        background: #283139;
+        border-radius: 6px;
+        min-width: 0;
+    }
+    .master {
+        --accent: #eec68d;
+        background: #312f30;
+    }
+    h2 {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--accent, #c5d3db);
+    }
+    .bank h2 {
+        border-bottom: 1px solid #ffffff24;
+        padding: 0.55rem 0.7rem;
+    }
+    .strips {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+    .channel {
+        min-width: 0;
+        padding: 0.65rem;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .channel + .channel {
+        border-left: 1px solid #ffffff20;
+    }
+    h3 {
+        font-size: 0.96rem;
+        line-height: 1.25;
+        min-height: 2.5em;
+        color: #fff;
+    }
+    output {
+        display: block;
+        text-align: center;
+        background: #101719;
+        color: var(--accent);
+        border-radius: 3px;
+        font-size: 0.95rem;
+        padding: 0.18rem;
+    }
+    .faders {
+        height: 10.4rem;
+        display: flex;
+        justify-content: center;
+        align-items: stretch;
+        gap: 0.35rem;
+        margin: 0.75rem 0;
+    }
+    .scale {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-size: 0.62rem;
+        color: #c0c6c8;
+        text-align: right;
+    }
+    input {
+        writing-mode: vertical-lr;
+        direction: rtl;
+        height: 100%;
+        width: 1.8rem;
+        appearance: none;
+        background:
+            linear-gradient(90deg, transparent 42%, #0b1115 42% 58%, transparent 58%),
+            repeating-linear-gradient(0deg, #849099 0 1px, transparent 1px 9px) center / 70% 100% no-repeat;
+        cursor: pointer;
+    }
+    input::-webkit-slider-thumb {
+        appearance: none;
+        width: 1.8rem;
+        height: 1.15rem;
+        background: linear-gradient(#cfd7db, #828d94 43%, #172229 44% 56%, #acb8bd 57%, #839098);
+        border: 1px solid #263039;
+        border-radius: 3px;
+        box-shadow: 0 2px 4px #000a;
+    }
+    input::-moz-range-thumb {
+        width: 1.8rem;
+        height: 1.15rem;
+        border-radius: 3px;
+        background: linear-gradient(#cfd7db, #828d94 43%, #172229 44% 56%, #acb8bd 57%, #839098);
+    }
+    .meter {
+        display: flex;
+        gap: 2px;
+        background: #0b1413;
+        padding: 2px;
+        border-radius: 3px;
+        width: 1rem;
+    }
+    .meter i {
+        flex: 1;
+        background:
+            repeating-linear-gradient(to top, transparent 0 4px, #101819 4px 6px),
+            linear-gradient(to top, #48b696 0 65%, #eac970 80%, #eb8975);
+        clip-path: inset(calc(100% - var(--meter, 0) * 100%) 0 0);
+        transition: clip-path 0.22s ease-out;
+    }
+    .meter i:nth-child(2) {
+        clip-path: inset(calc(100% - var(--meter, 0) * 94%) 0 0);
+    }
+    .switches {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.3rem;
+    }
+    button {
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        background: #1a2228;
+        color: #e1e9ed;
+        border: 1px solid #65727a;
+        border-radius: 4px;
+        padding: 0.3rem;
+    }
+    button[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: transparent;
+        color: #102721;
+    }
+    button[data-property="Mute"] {
+        grid-column: span 2;
+    }
+    button[data-property="Mute"][aria-pressed="true"] {
+        background: #ffc49c;
+    }
+    button:focus-visible,
+    input:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+    }
+    .script {
+        padding: 1rem;
+        border-top: 1px solid #48545e;
+        background: #11171d;
+    }
+    pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: #99eaca;
+        margin: 0.7rem 0;
+    }
+    .script button {
+        padding: 0.4rem 0.8rem;
+    }
+    .script p {
+        margin-top: 0.6rem;
+        color: #bcc7cf;
+        font-size: 0.85rem;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .meter i {
+            transition: none;
+        }
+    }
+</style>

@@ -1,0 +1,353 @@
+---
+interface Props {
+    showcase?: boolean;
+}
+const { showcase = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const media = `${base}/walkthrough`;
+const examples = [
+    { clip: "fade-down", label: "Fade down", property: "FadeTo", value: '"(-16, 1100)"', effect: "0 → −16 dB in 1.1 s" },
+    { clip: "mute", label: "Mute", property: "Mute", value: "1", effect: "Mute off → on" },
+    { clip: "unmute", label: "Unmute", property: "Mute", value: "0", effect: "Mute on → off" },
+    { clip: "restore", label: "Restore gain", property: "FadeTo", value: '"(0, 1100)"', effect: "−16 → 0 dB in 1.1 s" },
+];
+---
+
+<figure class:list={["walkthrough not-content", { showcase }]} data-walkthrough>
+    <figcaption>
+        <strong>Try a mixer command</strong>
+        <a href="https://vb-audio.com/Voicemeeter/banana.htm">Voicemeeter Banana ↗</a>
+    </figcaption>
+    <div class="choices" role="group" aria-label="Choose a command to play">
+        {examples.map((example, i) => (
+            <button type="button" aria-pressed={i === 0 ? "true" : "false"} data-clip={`${media}/${example.clip}.mp4`}>
+                {example.label}
+            </button>
+        ))}
+    </div>
+    <div class="panes">
+        <div class="editor">
+            <span class="caption">Node.js</span>
+            {examples.map((example, i) => <pre
+                hidden={
+                    i !== 0
+                }><code><span>await</span> vm.setStripParameter({ showcase ? "" : "\n  " }<b>1</b>,{ showcase ? " " : "\n  " }StripProperties.{example.property},{ showcase ? " " : "\n  " }<b>{example.value}</b>{showcase ? "" : "\n"});</code></pre>)}
+        </div>
+        <div class="preview">
+            <div class="legend">
+                <span>Input 1</span>
+                <strong>Input 2</strong>
+                <span>Input 3</span>
+            </div>
+            <div class="screen" data-screen>
+                <video
+                    muted
+                    playsinline
+                    preload="metadata"
+                    width="480"
+                    height="268"
+                    poster={`${media}/banana-poster.png`}
+                    src={`${media}/fade-down.mp4`}
+                    aria-label="Recorded response of hardware input 2, the middle strip"></video>
+            </div>
+            <div class="output" aria-live="polite">
+                <span class="caption">Recorded response</span>
+                {examples.map((example, i) => (
+                    <strong data-effect hidden={i !== 0}>
+                        {example.effect}
+                    </strong>
+                ))}
+            </div>
+        </div>
+    </div>
+    <noscript>
+        <a href={`${media}/banana-fade.mp4?v=2`}>Watch the full mixer recording</a>
+    </noscript>
+</figure>
+
+<script>
+    for (const demo of document.querySelectorAll<HTMLElement>("[data-walkthrough]")) {
+        const screen = demo.querySelector<HTMLElement>("[data-screen]")!;
+        const template = screen.querySelector("video")!;
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let request = 0;
+        const choices = [...demo.querySelectorAll<HTMLButtonElement>("[data-clip]")];
+        const snippets = demo.querySelectorAll("pre");
+        const effects = demo.querySelectorAll<HTMLElement>("[data-effect]");
+        const play = async (clip: string) => {
+            const id = ++request;
+            const previous = [...screen.querySelectorAll("video")];
+            previous.forEach((layer) => layer.pause());
+
+            const next = template.cloneNode(false) as HTMLVideoElement;
+            next.removeAttribute("poster");
+            next.muted = true;
+            next.style.opacity = "0";
+            next.src = clip;
+            screen.append(next);
+            try {
+                await next.play();
+            } catch {
+                next.remove();
+                return;
+            }
+            if (id !== request) {
+                next.remove();
+                return;
+            }
+
+            const blend = next.animate([{ opacity: 0 }, { opacity: 1 }], {
+                duration: reducedMotion.matches ? 0 : 280,
+                easing: "ease-in-out",
+            });
+            next.style.opacity = "1";
+            await blend.finished;
+            previous.forEach((layer) => layer.remove());
+        };
+        choices.forEach((choice, index) => {
+            choice.addEventListener("click", () => {
+                choices.forEach((item, i) => {
+                    item.setAttribute("aria-pressed", String(i === index));
+                    snippets[i].hidden = i !== index;
+                    effects[i].hidden = i !== index;
+                });
+                void play(choice.dataset.clip!);
+            });
+        });
+    }
+</script>
+
+<style>
+    .walkthrough {
+        container-type: inline-size;
+        margin: 0;
+        overflow: hidden;
+        background: #1b1d1b;
+        color: #f0f0e9;
+        border: 1px solid #474b42;
+        border-radius: 1rem;
+        box-shadow: 0 12px 32px #0e180d26;
+    }
+    figcaption,
+    .output {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+    }
+    figcaption {
+        padding: 1rem 1rem 0.75rem;
+    }
+    figcaption strong {
+        font-size: 1.04rem;
+        letter-spacing: -0.025em;
+    }
+    a {
+        color: #bfc6b4;
+        font-size: 0.75rem;
+    }
+    .choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        padding: 0 1rem 1rem;
+    }
+    button {
+        font: inherit;
+        font-size: 0.8rem;
+        cursor: pointer;
+    }
+    .choices button {
+        border-radius: 0.4rem;
+        border: 1px solid #55594f;
+        background: #282b26;
+        color: #d5d9cf;
+        padding: 0.32rem 0.62rem;
+    }
+    .choices button[aria-pressed="true"] {
+        color: #19200d;
+        background: #d5f685;
+        border: 1px solid #d5f685;
+    }
+    button:hover {
+        filter: brightness(1.12);
+    }
+    button:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+    }
+    .panes {
+        display: grid;
+        border-top: 1px solid #42463d;
+    }
+    .editor,
+    .preview {
+        min-width: 0;
+    }
+    .editor {
+        padding: 0.85rem 1rem;
+        background: #181a18;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: 0.4rem;
+    }
+    .caption,
+    .legend {
+        font: 600 0.68rem/1.5 var(--sl-font-mono, monospace);
+        letter-spacing: 0.04em;
+    }
+    .caption {
+        color: #b5bcad;
+    }
+    pre {
+        grid-column: 1/-1;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        color: #e7eadf;
+        font: 0.82rem/1.48 var(--sl-font-mono, monospace);
+        overflow-x: auto;
+    }
+    pre span {
+        color: #d8b7ff;
+    }
+    pre b {
+        color: #d5f685;
+        font-weight: 500;
+    }
+    .preview {
+        background: #293a46;
+    }
+    .legend {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        text-align: center;
+        color: #b6c4cd;
+    }
+    .legend > * {
+        padding: 0.25rem;
+    }
+    .legend strong {
+        color: #d5f685;
+        border-bottom: 2px solid currentColor;
+    }
+    .screen {
+        display: grid;
+        aspect-ratio: 480 / 268;
+        isolation: isolate;
+    }
+    video {
+        grid-area: 1 / 1;
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+    .output {
+        padding: 0.65rem 1rem;
+        background: #262923;
+    }
+    .output strong {
+        font: 600 0.8rem/1.5 var(--sl-font-mono, monospace);
+        color: #d5f685;
+    }
+    @container (min-width:36rem) {
+        .panes {
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        }
+        .editor {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+    }
+    .showcase {
+        --gutter: clamp(0.8rem, 3cqi, 1.65rem);
+        display: grid;
+        padding: 0.5rem;
+        border: 1px solid #525b57;
+        border-radius: 1.55rem;
+        background: linear-gradient(165deg, #515856 0%, #343c39 26%, #222925 75%, #353b38);
+        box-shadow:
+            inset 0 2px 1px #ffffff42,
+            inset 0 -4px 2px #121713,
+            0 6px 0 -1px #181e1a,
+            0 22px 38px -17px #09191070;
+    }
+    .showcase figcaption {
+        grid-row: 1;
+        padding: 0.55rem var(--gutter) 0.8rem;
+    }
+    .showcase .panes {
+        display: contents;
+    }
+    .showcase .preview {
+        grid-row: 2;
+        margin-inline: var(--gutter);
+        overflow: hidden;
+        border-radius: 0.65rem;
+        box-shadow:
+            0 0 0 1px #121915,
+            0 1px 1px 1px #ffffff20;
+    }
+    .showcase .legend {
+        background: #23333d;
+    }
+    .showcase .output {
+        padding: 0.45rem 0.65rem;
+        background: #111815;
+    }
+    .showcase .choices {
+        grid-row: 3;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.5rem;
+        padding: 1rem var(--gutter) 0.85rem;
+    }
+    .showcase .choices button {
+        min-height: 2.55rem;
+        border-radius: 0.55rem;
+        border-color: #626c65;
+        background: linear-gradient(#464f48, #38413b);
+        color: #f1f3eb;
+        font-weight: 600;
+        box-shadow:
+            inset 0 1px #ffffff24,
+            0 3px #151b17;
+    }
+    .showcase .choices button[aria-pressed="true"] {
+        background: linear-gradient(#ddf2a2, #bcd77c);
+        color: #182013;
+        border-color: #cddd9b;
+        box-shadow:
+            inset 0 1px #ffffff75,
+            0 1px #71824b;
+        transform: translateY(2px);
+    }
+    .showcase .editor {
+        grid-row: 4;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: center;
+        margin: 0 var(--gutter) 0.65rem;
+        padding: 0.7rem 0.85rem;
+        gap: 0.45rem;
+        border: 1px solid #404a42;
+        border-radius: 0.65rem;
+        background: #151c18;
+    }
+    .showcase pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    @container (max-width:28rem) {
+        .showcase .choices {
+            gap: 0.35rem;
+        }
+        .showcase .choices button {
+            padding: 0.3rem;
+            font-size: 0.74rem;
+        }
+    }
+</style>

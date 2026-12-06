@@ -1,5 +1,6 @@
 {
     "name": "javascript-commonjs-example",
+    "homepage": "https://chewbaccacookie.github.io/voicemeeter-connector/",
     "private": true,
     "type": "commonjs",
     "description": "Example how to use the Voicemeeter Connector library in CommonJS project.",

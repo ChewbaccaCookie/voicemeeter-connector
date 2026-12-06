@@ -125,3 +125,53 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Release $PACKAGE_VERSION" \
             --generate-notes
+
+  build-docs:
+    name: Build release documentation
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ needs.package.outputs.node-version }}
+          package-manager-cache: false
+
+      - name: Build and verify the site
+        env:
+          PACKAGE_VERSION: ${{ needs.package.outputs.package-version }}
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix website ci
+          npm --prefix website run build
+          test "$(jq -er .version website/dist/documentation-version.json)" = "$PACKAGE_VERSION"
+
+      - name: Upload the built site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: website/dist
+
+  deploy-docs:
+    name: Deploy release documentation
+    needs: build-docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

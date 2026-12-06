@@ -1,9 +1,9 @@
 {
     "name": "voicemeeter-connector",
-    "version": "2.3.0",
+    "version": "2.3.1",
     "description": "Control Voicemeeter, Voicemeeter Banana, and Voicemeeter Potato from Node.js on Windows.",
     "author": "Jonathan Bußhoff",
-    "homepage": "https://github.com/ChewbaccaCookie/voicemeeter-connector#readme",
+    "homepage": "https://chewbaccacookie.github.io/voicemeeter-connector/",
     "bugs": {
         "url": "https://github.com/ChewbaccaCookie/voicemeeter-connector/issues"
     },

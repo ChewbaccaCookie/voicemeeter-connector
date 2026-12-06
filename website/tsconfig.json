@@ -1,0 +1,11 @@
+{
+    "compilerOptions": {
+        "checkJs": true,
+        "paths": {
+            "voicemeeter-connector": ["../lib/src/index.ts"]
+        }
+    },
+    "exclude": ["dist", "src/content/docs/api"],
+    "extends": "astro/tsconfigs/strict",
+    "include": [".astro/types.d.ts", "astro.config.ts", "source.ts", "src/**/*"]
+}

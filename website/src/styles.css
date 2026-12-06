@@ -1,0 +1,24 @@
+:root {
+    --sl-content-width: 52rem;
+    --sl-color-accent-low: #12362f;
+    --sl-color-accent: #1ea987;
+    --sl-color-accent-high: #91e8d0;
+}
+
+:root[data-theme="light"] {
+    --sl-color-accent-low: #d7f4eb;
+    --sl-color-accent: #08785f;
+    --sl-color-accent-high: #164538;
+}
+
+@media (min-width: 50rem) {
+    :root:has(.connector-hero) header > .header {
+        max-width: 76rem;
+        margin-inline: auto;
+        grid-template-columns: minmax(0, 1fr) min(32vw, 22rem) minmax(0, 1fr);
+    }
+
+    :root:has(.connector-hero) header .right-group {
+        justify-self: end;
+    }
+}

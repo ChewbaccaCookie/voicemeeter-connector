@@ -1,0 +1,16 @@
+---
+title: Mixer playground
+description: Route two inputs into hardware and virtual outputs and see the corresponding connector calls.
+tableOfContents: false
+---
+
+import MixerPlayground from "../../components/MixerPlayground.astro";
+import BananaWalkthrough from "../../components/BananaWalkthrough.astro";
+
+This simulated desk uses four channels from the Banana layout. Send the microphone or system audio to the **A1 hardware output**, the **B1 virtual output**, or both. Move a master fader to change the level of its whole mix.
+
+<MixerPlayground />
+
+Each control shows its Node.js command. **Run first step** starts a guided sequence on the microphone strip. With a channel control focused, press **M** to toggle mute or **A** on an input to toggle its A1 route. Use the arrow keys on a fader to adjust gain by 1 dB.
+
+The meters show simulated signal levels. To run a command on Windows, connect to Voicemeeter as shown in the [quickstart](../quickstart/) and run it before calling `vm.disconnect()`.

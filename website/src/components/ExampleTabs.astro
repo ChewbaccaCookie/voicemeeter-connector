@@ -1,0 +1,29 @@
+---
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import { sourceRoot } from "../../source.ts";
+
+interface Props {
+    stem: "example" | "example-audiocallback";
+}
+
+const { stem } = Astro.props;
+const variants = [
+    { label: "TypeScript", folder: "typescript", extension: "ts" },
+    { label: "JavaScript (ESM)", folder: "javascript-module", extension: "js" },
+    { label: "JavaScript (CommonJS)", folder: "javascript-commonjs", extension: "js" },
+];
+---
+
+<Tabs syncKey="connector-language">
+    {variants.map(({ label, folder, extension }) => {
+        const filename = `${stem}.${extension}`;
+        const code = readFileSync(join(sourceRoot, "examples", folder, filename), "utf8");
+        return (
+            <TabItem label={label}>
+                <Code code={code} lang={extension} title={filename} />
+            </TabItem>
+        );
+    })}
+</Tabs>
