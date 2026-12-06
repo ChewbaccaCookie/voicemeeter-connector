@@ -46,9 +46,12 @@ jobs:
         id: pack
         run: |
           Copy-Item README.md, LICENSE -Destination lib
-          $package = mise exec -- npm pack --workspace=lib --ignore-scripts --json --pack-destination "$env:RUNNER_TEMP" | ConvertFrom-Json
+          $packageName = (Get-Content lib/package.json -Raw | ConvertFrom-Json).name
+          $packOutput = mise exec -- npm pack --workspace=lib --ignore-scripts --json --pack-destination "$env:RUNNER_TEMP"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not $package.version) { throw "npm pack did not report a package version." }
+          $packages = $packOutput | ConvertFrom-Json -AsHashtable
+          $package = if ($packages) { $packages[$packageName] }
+          if (-not $package.version -or -not $package.filename) { throw "npm pack did not report a version and filename for $packageName." }
           Move-Item -LiteralPath (Join-Path $env:RUNNER_TEMP $package.filename) -Destination (Join-Path $env:RUNNER_TEMP package.tgz)
           "version=$($package.version)" >> $env:GITHUB_OUTPUT
 
