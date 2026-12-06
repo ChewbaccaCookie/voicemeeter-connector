@@ -1,6 +1,7 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "automerge": false,
+    "automerge": true,
+    "autoApprove": true,
     "extends": [
         "github>ChewbaccaCookie/chewbaccacookie-configs:renovate-config#a83ee579b92fe47c0c220ffb0f12aa45ef8adf74",
         ":pinAllExceptPeerDependencies",
