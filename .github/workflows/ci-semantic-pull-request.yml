@@ -4,8 +4,7 @@ on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: semantic-pr-${{ github.event.pull_request.number }}
@@ -13,39 +12,20 @@ concurrency:
 
 jobs:
   conventional-commits:
-    name: Check PR title and commit subjects
+    name: Check PR title
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Check out Git history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
       - name: Validate Conventional Commit format
         shell: bash
         run: |
           node --input-type=module <<'JS'
-          import { execFileSync } from "node:child_process";
           import { readFileSync } from "node:fs";
 
           const { pull_request: pullRequest } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
           const conventionalSubject = /^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^()\s]+\))?!?: \S.*$/u;
-          const guidance = "Use Conventional Commit format, such as fix(audio): handle stream changes.";
-
           if (!conventionalSubject.test(pullRequest.title)) {
-            console.log("::error::Invalid pull request title. " + guidance);
+            console.log("::error::Use Conventional Commit format for the pull request title, such as fix(audio): handle stream changes.");
             process.exitCode = 1;
-          }
-
-          const commitRange = pullRequest.base.sha + ".." + pullRequest.head.sha;
-          const commits = execFileSync("git", ["log", "--no-merges", "--format=%H%x09%s", commitRange, "--"], { encoding: "utf8" });
-          for (const commit of commits.trimEnd().split("\n").filter(Boolean)) {
-            const [sha, subject = ""] = commit.split("\t", 2);
-            if (!conventionalSubject.test(subject)) {
-              console.log("::error::Invalid commit subject in " + sha + ". " + guidance);
-              process.exitCode = 1;
-            }
           }
           JS

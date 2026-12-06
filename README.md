@@ -269,17 +269,17 @@ Contributions are welcome! Please open issues or pull requests for bug fixes, fe
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a pull request
 
-### Commit messages and pull request titles
+### Pull request titles
 
-Use the format `type(scope): description` for commit subjects and pull request titles. The scope is optional. Add `!` before the colon to
-mark a breaking change. See the [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/).
+Use the format `type(scope): description` for pull request titles. The scope is optional. Add `!` before the colon to mark a breaking
+change. See the [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/).
 
 - `feat(audio): add peak metering`
 - `fix: preserve the selected output device`
 - `feat(api)!: remove a deprecated option`
 
 Supported types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, and `test`. GitHub Actions checks
-the pull request title and each non-merge commit subject.
+the pull request title, which becomes the commit subject when the PR is squash-merged.
 
 ### Development checks
 
