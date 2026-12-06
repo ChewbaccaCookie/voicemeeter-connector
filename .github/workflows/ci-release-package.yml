@@ -67,7 +67,7 @@ jobs:
   stage:
     name: Stage on npm
     needs: package
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     environment: npm-release
     permissions:
@@ -96,7 +96,7 @@ jobs:
   github-release:
     name: Create GitHub Release
     needs: package
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: write
