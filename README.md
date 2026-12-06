@@ -3,13 +3,16 @@
 [![npm version](https://img.shields.io/npm/v/voicemeeter-connector.svg)](https://www.npmjs.com/package/voicemeeter-connector)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A modern Node.js (TypeScript) connector for the official [VoicemeeterRemoteAPI](https://download.vb-audio.com/Download_CABLE/VoicemeeterRemoteAPI.pdf), supporting Voicemeeter, Voicemeeter Banana, and Voicemeeter Potato. Control and automate your Voicemeeter audio mixer from JavaScript or TypeScript with ease.
+A modern Node.js (TypeScript) connector for the official
+[VoicemeeterRemoteAPI](https://download.vb-audio.com/Download_CABLE/VoicemeeterRemoteAPI.pdf), supporting Voicemeeter, Voicemeeter Banana,
+and Voicemeeter Potato. Control and automate your Voicemeeter audio mixer from JavaScript or TypeScript with ease.
 
 ---
 
 ## 🚀 Description
 
-**Voicemeeter Connector** provides a simple, type-safe, and high-level API to interact with Voicemeeter's powerful audio routing and mixing features. It enables you to automate audio controls, monitor levels, and integrate Voicemeeter into your Node.js applications or scripts.
+**Voicemeeter Connector** provides a simple, type-safe, and high-level API to interact with Voicemeeter's powerful audio routing and mixing
+features. It enables you to automate audio controls, monitor levels, and integrate Voicemeeter into your Node.js applications or scripts.
 
 ---
 
@@ -191,7 +194,7 @@ Attach a callback to be notified when any Voicemeeter parameter changes.
 
 ```typescript
 vm.attachChangeEvent(() => {
-  console.log("Voicemeeter state changed!");
+    console.log("Voicemeeter state changed!");
 });
 ```
 
@@ -236,7 +239,7 @@ await vm.unregisterAudioCallback();
 
 **AudioCallbackModes enum values:**
 
-- `INPUT` (0x00000001): Voicemeeter Input Insert 
+- `INPUT` (0x00000001): Voicemeeter Input Insert
 - `OUTPUT` (0x00000002): Voicemeeter Output Insert
 - `MAIN` (0x00000004): Voicemeeter Main
 
@@ -265,6 +268,40 @@ Contributions are welcome! Please open issues or pull requests for bug fixes, fe
 3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a pull request
+
+### Development checks
+
+Install [mise](https://mise.jdx.dev/) and run these commands from the repository root. mise reads the npm version from `packageManager` in
+`package.json`.
+
+```sh
+mise install --locked
+mise exec -- npm ci
+mise exec -- npm run check
+```
+
+The checks build the library and run Prettier, TypeScript, ESLint, Knip, and Vitest. The tests load the built package through CommonJS and
+ES modules without opening the Voicemeeter DLL. npm blocks dependency install scripts that have no entry in `allowScripts`. Run
+`mise exec -- npm install-scripts ls` to review those entries when updating dependencies.
+
+To scan staged changes before every commit, enable the Gitleaks hook once per clone. Run these commands in Git Bash on Windows.
+
+```sh
+chmod +x .githooks/pre-commit
+git config --local core.hooksPath .githooks
+```
+
+When updating a mise tool, regenerate `mise.lock` with `mise lock`. For Gitleaks, also update the scanner version and Linux SHA-256 in
+`.github/workflows/ci-check-pull-request.yml`.
+
+### npm releases
+
+Configure the npm Trusted Publisher for `ChewbaccaCookie/voicemeeter-connector`, workflow `ci-release-package.yml`, and GitHub environment
+`npm-release`. Grant permission to stage only and restrict the GitHub environment to `main`.
+
+After updating the version in `lib/package.json` and refreshing `package-lock.json`, run **🚀 Stage npm Release** from `main`. The workflow
+builds and checks the package on Windows, then submits the tarball to npm. Review and approve it on npm using 2FA, then create the
+corresponding GitHub Release.
 
 ---
 

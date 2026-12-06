@@ -8,5 +8,5 @@ docs
 coverage
 .nyc_output
 *.log
-
+.mise
 yarn.lock

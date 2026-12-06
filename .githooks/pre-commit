@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+if ! command -v mise >/dev/null 2>&1 || ! gitleaks=$(mise which gitleaks); then
+    printf '%s\n' 'Install mise and run "mise install --locked" to enable the pre-commit scan.' >&2
+    exit 1
+fi
+
+exec "$gitleaks" git --staged --redact=100 --no-banner --ignore-gitleaks-allow .

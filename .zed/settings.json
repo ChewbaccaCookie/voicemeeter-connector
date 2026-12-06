@@ -1,0 +1,109 @@
+{
+    "languages": {
+        "CSS": {
+            "format_on_save": "on",
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "HTML": {
+            "format_on_save": "on",
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "JSON": {
+            "format_on_save": "on",
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "JSONC": {
+            "format_on_save": "on",
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "JavaScript": {
+            "code_actions_on_format": {
+                "source.fixAll.eslint": true
+            },
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "Markdown": {
+            "format_on_save": "on",
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "SASS": {
+            "format_on_save": "on",
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "SCSS": {
+            "format_on_save": "on",
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "TSX": {
+            "code_actions_on_format": {
+                "source.fixAll.eslint": true
+            },
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "TypeScript": {
+            "code_actions_on_format": {
+                "source.fixAll.eslint": true
+            },
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        },
+        "YAML": {
+            "format_on_save": "on",
+            "formatter": {
+                "external": {
+                    "arguments": ["--stdin-filepath", "{buffer_path}"],
+                    "command": "node_modules/.bin/prettier"
+                }
+            }
+        }
+    }
+}

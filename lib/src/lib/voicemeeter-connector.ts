@@ -1,5 +1,5 @@
 /* eslint-disable no-control-regex */
-import koffi from "koffi";
+import koffi, { type TypeObject } from "koffi";
 
 import {
     AudioCallbackBuffer,
@@ -32,7 +32,7 @@ let libVM: VMLibrary;
 /**
  * @ignore
  */
-let audioCallbackProtoPointer: koffi.IKoffiCType;
+let audioCallbackProtoPointer: TypeObject;
 /**
  * @ignore
  */
@@ -121,7 +121,7 @@ export default class Voicemeeter {
     private type: VoiceMeeterTypes;
     private eventPool = [] as Array<() => void>;
     private stringParameters = ["Label", "FadeTo", "FadeBy", "AppGain", "AppMute", "name", "ip"];
-    private timerInterval: NodeJS.Timeout;
+    private timerInterval: NodeJS.Timeout | undefined;
     private audioCallbackStates: Record<AudioCallbackModes, AudioCallbackState> = {
         [AudioCallbackModes.MAIN]: { ...InitialAudioCallbackState },
         [AudioCallbackModes.INPUT]: { ...InitialAudioCallbackState },
@@ -295,7 +295,6 @@ export default class Voicemeeter {
      * @returns A number for a numeric parameter or a string for a text parameter such as `Label`.
      * @throws {Error} If the connector is disconnected.
      */
-
     public getBusParameter = (index: number, property: BusProperties) => {
         return this.getParameter("Bus", index, property);
     };
@@ -451,7 +450,7 @@ export default class Voicemeeter {
      * @param clientName - Application name for the DLL's 64-byte buffer. Use up to 63 ASCII characters to leave room for the terminator.
      * @param callback - Receives stream lifecycle events and audio buffers.
      * @param [config] - Optional callback settings.
-     * @param [config.lpUser] - Optional context buffer passed to the native callback registration.
+     * @param [config.lpUser] - Context buffer exposed as `event.lpUser`. The event carries `null` by default.
      * @param [config.restartOnChangedStream=true] - Attempt to restart delivery after a stream change.
      * @throws {Error} If the mode already has a callback or native registration fails.
      * @see {@link https://download.vb-audio.com/Download_CABLE/VoicemeeterRemoteAPI.pdf | Voicemeeter Remote API callback documentation}
@@ -469,8 +468,9 @@ export default class Voicemeeter {
             throw new Error(`Audio callback for "${mode}" is already registered.`);
         }
 
+        const lpUser = config?.lpUser ?? null;
         this.audioCallbackStates[mode].pointer = koffi.register(
-            (lpUser: Buffer, nCommand: number, lpData: unknown, nnn: number): number => {
+            (_userPointer: bigint | null, nCommand: number, lpData: unknown, nnn: number): number => {
                 let audioCallbackEvent: AudioCallbackEvent | undefined;
 
                 try {
@@ -546,12 +546,7 @@ export default class Voicemeeter {
         const clientNamePtr = Buffer.alloc(64);
         clientNamePtr.write(clientName);
 
-        const result = libVM.VBVMR_AudioCallbackRegister(
-            mode,
-            this.audioCallbackStates[mode].pointer,
-            config?.lpUser ?? null,
-            clientNamePtr
-        );
+        const result = libVM.VBVMR_AudioCallbackRegister(mode, this.audioCallbackStates[mode].pointer, lpUser, clientNamePtr);
 
         switch (result) {
             case 0: {

@@ -1,5 +1,3 @@
-import { IKoffiRegisteredCallback } from "koffi";
-
 import { AudioCallbackCommands } from "../lib/constants";
 
 export type VoiceMeeterTypes = "voicemeeter" | "voicemeeterBanana" | "voicemeeterPotato" | undefined;
@@ -66,12 +64,12 @@ export interface VBVMR_T_AUDIOBUFFER {
     audiobuffer_nbs: number;
     audiobuffer_nbi: number;
     audiobuffer_nbo: number;
-    audiobuffer_r: Float32Array[];
-    audiobuffer_w: Float32Array[];
+    audiobuffer_r: Array<bigint | null>;
+    audiobuffer_w: Array<bigint | null>;
 }
 
 export interface AudioCallbackState {
-    pointer: IKoffiRegisteredCallback | null;
+    pointer: bigint | null;
     awaitUnregister: Array<() => void>;
     ended: boolean;
 }
@@ -104,7 +102,7 @@ export interface AudioCallbackBuffer {
 
 export interface BaseAudioCallbackEvent {
     /**
-    Native user context received with the callback event.
+    Context buffer supplied at registration, or `null` if omitted.
     */
     lpUser: Buffer | null;
     nnn: number;

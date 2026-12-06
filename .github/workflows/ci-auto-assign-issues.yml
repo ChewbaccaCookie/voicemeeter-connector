@@ -1,15 +1,24 @@
-name: Issue assignment
+name: 🏷️ Assign New Issues
 
 on:
-    issues:
-        types: [opened]
+  issues:
+    types: [opened]
+
+permissions: {}
+
+concurrency:
+  group: issue-assignment-${{ github.event.issue.number }}
 
 jobs:
-    auto-assign:
-        runs-on: ubuntu-latest
-        steps:
-            - name: "Auto-assign issue"
-              uses: pozil/auto-assign-issue@v2.2.0
-              with:
-                  repo-token: ${{ secrets.GITHUB_TOKEN }}
-                  assignees: ChewbaccaCookie
+  auto-assign:
+    name: Assign new issue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write # Assign the issue through the GitHub API.
+    steps:
+      - name: 👤 Assign issue
+        uses: pozil/auto-assign-issue@d6e511896e5f1d2408e74db74416647d8ff80c8c # v4.1.0
+        with:
+          assignees: ChewbaccaCookie
+          abortIfPreviousAssignees: true

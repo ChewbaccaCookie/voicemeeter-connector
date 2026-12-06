@@ -1,30 +1,48 @@
 {
-	"name": "voicemeeter-connector",
-	"version": "2.2.1",
-	"description": "A Connector to use the Voicemeeter API",
-	"repository": "https://github.com/ChewbaccaCookie/voicemeeter-connector",
-	"license": "MIT",
-	"source": "src/index.ts",
-	"main": "dist/index.js",
-	"module": "dist/index.module.js",
-	"types": "dist/index.d.ts",
-	"scripts": {
-		"build": "microbundle",
-		"dev": "microbundle watch"
-	},
-	"dependencies": {
-		"koffi": "2.16.1",
-		"winreg": "1.2.5"
-	},
-	"devDependencies": {
-		"@types/node": "24.12.2",
-		"@types/winreg": "1.2.36",
-		"microbundle": "0.15.1",
-		"typescript": "5.9.3"
-	},
-	"keywords": [
-		"voicemeeter",
-		"api",
-		"connector"
-	]
+    "name": "voicemeeter-connector",
+    "version": "2.2.1",
+    "description": "Control Voicemeeter, Voicemeeter Banana, and Voicemeeter Potato from Node.js on Windows.",
+    "author": "Jonathan Bußhoff",
+    "homepage": "https://github.com/ChewbaccaCookie/voicemeeter-connector#readme",
+    "bugs": {
+        "url": "https://github.com/ChewbaccaCookie/voicemeeter-connector/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/ChewbaccaCookie/voicemeeter-connector.git",
+        "directory": "lib"
+    },
+    "license": "MIT",
+    "engines": {
+        "node": ">=18"
+    },
+    "publishConfig": {
+        "access": "public",
+        "registry": "https://registry.npmjs.org/"
+    },
+    "files": [
+        "dist",
+        "src"
+    ],
+    "source": "src/index.ts",
+    "main": "dist/index.js",
+    "module": "dist/index.module.js",
+    "types": "dist/index.d.ts",
+    "scripts": {
+        "build": "rollup --config",
+        "dev": "rollup --config --watch"
+    },
+    "dependencies": {
+        "koffi": "3.4.1"
+    },
+    "devDependencies": {
+        "@rollup/plugin-typescript": "12.3.1",
+        "rollup": "4.70.0",
+        "tslib": "2.9.1"
+    },
+    "keywords": [
+        "voicemeeter",
+        "api",
+        "connector"
+    ]
 }

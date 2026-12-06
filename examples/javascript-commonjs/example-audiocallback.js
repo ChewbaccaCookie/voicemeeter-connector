@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/prefer-top-level-await */
 // eslint-disable-next-line @typescript-eslint/no-require-imports, unicorn/prefer-module
 const { AudioCallbackCommands, AudioCallbackModes, Voicemeeter } = require("voicemeeter-connector");
 
