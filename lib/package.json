@@ -33,7 +33,7 @@
         "dev": "rollup --config --watch"
     },
     "dependencies": {
-        "koffi": "3.4.1"
+        "koffi": "3.5.0"
     },
     "devDependencies": {
         "@rollup/plugin-typescript": "12.3.1",
