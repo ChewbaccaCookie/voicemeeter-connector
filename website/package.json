@@ -14,10 +14,10 @@
         "check": "npm run format:check && npm run lint && npm run typecheck"
     },
     "dependencies": {
-        "@astrojs/markdown-remark": "7.3.10",
-        "@astrojs/starlight": "0.43.2",
-        "@types/node": "24.19.4",
-        "astro": "7.4.14",
+        "@astrojs/markdown-remark": "7.4.0",
+        "@astrojs/starlight": "0.43.4",
+        "@types/node": "24.19.5",
+        "astro": "7.5.3",
         "starlight-typedoc": "0.23.3",
         "typedoc": "0.28.20",
         "typedoc-plugin-markdown": "4.14.1",
